@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Novo Produto Cadastro Fornecedor</title><!-- v20261227a -->
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Novo Produto Cadastro Fornecedor</title><!-- v20261227b -->
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px Segoe UI,system-ui,sans-serif;background:#eef1f6;color:#172033;display:flex;min-height:100vh}
 aside{width:190px;background:#10213d;color:#fff;padding:18px 12px;flex:none}aside b{display:block;line-height:1.25;margin:0 8px 22px}aside span{display:block;background:#2478c8;border-radius:7px;padding:10px;font-weight:700}aside a{display:block;color:#fff;margin:18px 8px}
@@ -21,7 +21,7 @@ const sb=createClient("https://cowbpaaaguylhlvnlaac.supabase.co","sb_publishable
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const digitos=v=>String(v||'').replace(/\D/g,'');
 const fmtDoc=v=>{const d=digitos(v);return d.length===14?d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5'):d.length===11?d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'):v||''};
-let fornecedor=null,timer=null;
+let fornecedor=null,timer=null,listaSeq=0;
 function login(){
  $('#v').innerHTML=`<div class="box" style="max-width:430px"><h2>Entrar</h2><label>CPF/CNPJ ou usuário<div class="campo"><input id="login" autocomplete="username"></div></label><br><label>Senha<div class="campo"><input id="senha" type="password" autocomplete="current-password"></div></label><p><button id="entrar" style="background:#1769c2;color:#fff;border:0;border-radius:7px;padding:10px 22px;font-weight:700">Entrar</button></p><small>Mesmo login dos outros sistemas JMarySystems.</small></div>`;
  $('#entrar').onclick=async()=>{const e=$('#login').value.trim(),email=e.toUpperCase()==='JOSIANE'?'josiane@cotacao.app':e.includes('@')?e.toLowerCase():digitos(e)+'@cotacao.app';
@@ -40,12 +40,12 @@ function tela(){
    <label for="codigoXml">Código Interno do XML Fornecedor - (SKU DO FORNECEDOR)</label><input id="codigoXml" placeholder="Ex.: 1002063PZ">
    <label for="imagens">Imagens do produto</label><input id="imagens" type="file" accept="image/*" multiple>
   </div><div class="msg" id="msg"></div></section>
- <section class="box"><h2>Últimos cadastros</h2><div id="lista">Carregando...</div></section>`;
+ <section class="box"><h2>Últimas Solicitações de Cadastro</h2><div id="lista">Selecione um fornecedor para ver as solicitações dele.</div></section>`;
  ['codigo','cnpj','descricaoFornecedor'].forEach(id=>{
-   $('#'+id).oninput=e=>{fornecedor=null;atualizarSelecionado();clearTimeout(timer);timer=setTimeout(()=>buscar(id,e.target.value),250)};
+   $('#'+id).oninput=e=>{fornecedor=null;atualizarSelecionado();listar();clearTimeout(timer);timer=setTimeout(()=>buscar(id,e.target.value),250)};
    $('#'+id).onfocus=e=>{if(e.target.value.trim())buscar(id,e.target.value)};
  });
- document.querySelectorAll('[data-limpar]').forEach(b=>b.onclick=()=>{fornecedor=null;['codigo','cnpj','descricaoFornecedor'].forEach(id=>{$('#'+id).value='';$('#r-'+id).hidden=true});atualizarSelecionado();$('#'+b.dataset.limpar).focus()});
+ document.querySelectorAll('[data-limpar]').forEach(b=>b.onclick=()=>{fornecedor=null;['codigo','cnpj','descricaoFornecedor'].forEach(id=>{$('#'+id).value='';$('#r-'+id).hidden=true});atualizarSelecionado();listar();$('#'+b.dataset.limpar).focus()});
  document.onclick=e=>{if(!e.target.closest('.campo'))document.querySelectorAll('.resultados').forEach(r=>r.hidden=true)};
  $('#salvar').onclick=salvar;listar();
 }
@@ -64,7 +64,7 @@ async function buscar(campoId,valor){
  box.hidden=false;
  box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{fornecedor=data.find(f=>f.id===b.dataset.id);
    $('#codigo').value=fornecedor.codigo_fornecedor||'';$('#cnpj').value=fmtDoc(fornecedor.cnpj_cpf);$('#descricaoFornecedor').value=fornecedor.razao_social||fornecedor.nome_fantasia||'';
-   document.querySelectorAll('.resultados').forEach(r=>r.hidden=true);atualizarSelecionado();$('#ean').focus();});
+   document.querySelectorAll('.resultados').forEach(r=>r.hidden=true);atualizarSelecionado();listar();$('#ean').focus();});
 }
 async function salvar(){
  const msg=$('#msg'),botao=$('#salvar');msg.className='msg';msg.textContent='';
@@ -97,9 +97,13 @@ async function salvar(){
  function erro(t){msg.className='msg erro';msg.textContent=t}
 }
 async function listar(){
- const {data,error}=await sb.from('novo_produto_cadastro_fornecedor').select('*').order('criado_em',{ascending:false}).limit(20);
+ const seq=++listaSeq,selecionado=fornecedor;
+ if(!selecionado){$('#lista').textContent='Selecione um fornecedor para ver as solicitações dele.';return}
+ $('#lista').textContent='Carregando...';
+ const {data,error}=await sb.from('novo_produto_cadastro_fornecedor').select('*').eq('fornecedor_id',selecionado.id).order('criado_em',{ascending:false}).limit(20);
+ if(seq!==listaSeq||fornecedor?.id!==selecionado.id)return;
  if(error){$('#lista').textContent=/schema cache|Could not find/.test(error.message)?'Aguardando criação da tabela pelo SQL.':error.message;return}
- $('#lista').innerHTML=data.length?`<div style="overflow:auto"><table><tr><th>Fornecedor</th><th>EAN</th><th>Descrição do produto</th><th>Código XML</th><th>Imagens</th></tr>${data.map(p=>`<tr><td><b>${esc(p.codigo_fornecedor||'')}</b> ${esc(p.descricao_fornecedor||'')}</td><td>${esc(p.ean||'')}</td><td>${esc(p.descricao_produto_fornecedor)}</td><td>${esc(p.codigo_interno_xml_fornecedor)}</td><td>${(p.imagens||[]).map(i=>`<a href="${esc(i.url)}" target="_blank"><img class="mini" src="${esc(i.url)}" alt=""></a>`).join('')}</td></tr>`).join('')}</table></div>`:'Nenhum produto cadastrado.';
+ $('#lista').innerHTML=data.length?`<div style="overflow:auto"><table><tr><th>EAN</th><th>Descrição do produto</th><th>Código XML</th><th>Imagens</th></tr>${data.map(p=>`<tr><td>${esc(p.ean||'')}</td><td>${esc(p.descricao_produto_fornecedor)}</td><td>${esc(p.codigo_interno_xml_fornecedor)}</td><td>${(p.imagens||[]).map(i=>`<a href="${esc(i.url)}" target="_blank"><img class="mini" src="${esc(i.url)}" alt=""></a>`).join('')}</td></tr>`).join('')}</table></div>`:'Nenhuma solicitação de cadastro deste fornecedor.';
 }
 $('#sair').onclick=async e=>{e.preventDefault();await sb.auth.signOut();location.reload()};
 const {data:{session}}=await sb.auth.getSession();session?tela():login();
