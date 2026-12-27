@@ -1,0 +1,106 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Novo Produto Cadastro Fornecedor</title><!-- v20261227a -->
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px Segoe UI,system-ui,sans-serif;background:#eef1f6;color:#172033;display:flex;min-height:100vh}
+aside{width:190px;background:#10213d;color:#fff;padding:18px 12px;flex:none}aside b{display:block;line-height:1.25;margin:0 8px 22px}aside span{display:block;background:#2478c8;border-radius:7px;padding:10px;font-weight:700}aside a{display:block;color:#fff;margin:18px 8px}
+main{flex:1;min-width:0;padding:18px 22px}h1{font-size:20px;margin:0 0 18px}.box{background:#fff;border-radius:10px;padding:18px;margin-bottom:14px;box-shadow:0 2px 10px #0001}
+.grid{display:grid;grid-template-columns:220px 240px minmax(260px,520px);gap:14px}label{font-weight:700;font-size:12px;letter-spacing:.02em}.campo{position:relative;margin-top:6px}
+input{font:inherit;width:100%;padding:10px 34px 10px 10px;border:1px solid #9db7d2;border-radius:7px;background:#fff}.limpar{position:absolute;right:5px;top:5px;border:0;background:transparent;font-size:18px;cursor:pointer;color:#425}
+.resultados{position:absolute;z-index:5;left:0;right:0;top:45px;background:#fff;border:1px solid #b8c7da;border-radius:8px;box-shadow:0 8px 24px #0003;max-height:300px;overflow:auto}
+.resultados button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #edf0f5;background:#fff;padding:10px;cursor:pointer}.resultados button:hover{background:#eaf3fd}.resultados small{display:block;color:#5b6b80;margin-top:2px}
+#selecionado{border:1px solid #d7dee9;background:#f7f9fc;border-radius:8px;padding:14px;font-weight:800;color:#c62828;text-transform:uppercase}.aba{display:inline-block;background:#1769c2;color:#fff;border-radius:7px;padding:9px 16px;font-weight:700;margin-bottom:18px}
+.form{max-width:760px}.form label{display:block;margin:14px 0 5px;font-weight:600;letter-spacing:0}.form input{max-width:560px}.form input[type=file]{max-width:760px;background:#f8fafc}
+#salvar{float:right;background:#1769c2;color:#fff;border:0;border-radius:7px;padding:10px 22px;font-weight:700;cursor:pointer}#salvar:disabled{opacity:.5}.msg{clear:both;margin-top:16px;font-weight:700}.ok{color:#177245}.erro{color:#b3261e}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #e6e9f0}th{font-size:12px;background:#10213d;color:#fff}.mini{width:42px;height:42px;object-fit:cover;border-radius:5px;vertical-align:middle;margin-right:4px}
+@media(max-width:800px){body{display:block}aside{width:auto}main{padding:14px}.grid{grid-template-columns:1fr}}
+</style></head><body>
+<aside><b>Novo Produto<br>Cadastro Fornecedor</b><span>Cadastro Fornecedor</span><a href="https://www.jmarysystems.com.br/web/menu.html">Menu</a><a href="#" id="sair" hidden>Sair</a></aside>
+<main><h1>Novo Produto Cadastro Fornecedor</h1><div id="v"></div></main>
+<script type="module">
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2.45.4";
+const sb=createClient("https://cowbpaaaguylhlvnlaac.supabase.co","sb_publishable_8IV6XloDeBJEn8UfAe5Tfg_nuGkZ7n5");
+const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const digitos=v=>String(v||'').replace(/\D/g,'');
+const fmtDoc=v=>{const d=digitos(v);return d.length===14?d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5'):d.length===11?d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'):v||''};
+let fornecedor=null,timer=null;
+function login(){
+ $('#v').innerHTML=`<div class="box" style="max-width:430px"><h2>Entrar</h2><label>CPF/CNPJ ou usuário<div class="campo"><input id="login" autocomplete="username"></div></label><br><label>Senha<div class="campo"><input id="senha" type="password" autocomplete="current-password"></div></label><p><button id="entrar" style="background:#1769c2;color:#fff;border:0;border-radius:7px;padding:10px 22px;font-weight:700">Entrar</button></p><small>Mesmo login dos outros sistemas JMarySystems.</small></div>`;
+ $('#entrar').onclick=async()=>{const e=$('#login').value.trim(),email=e.toUpperCase()==='JOSIANE'?'josiane@cotacao.app':e.includes('@')?e.toLowerCase():digitos(e)+'@cotacao.app';
+  const {error}=await sb.auth.signInWithPassword({email,password:$('#senha').value});if(error)alert('CPF/CNPJ ou senha inválidos.');else tela();};
+ $('#senha').onkeydown=e=>{if(e.key==='Enter')$('#entrar').click()};}
+function campo(id,titulo){return `<label>${titulo}<div class="campo"><input id="${id}" autocomplete="off"><button class="limpar" data-limpar="${id}" title="Limpar">×</button><div class="resultados" id="r-${id}" hidden></div></div></label>`}
+function tela(){
+ $('#sair').hidden=false;
+ $('#v').innerHTML=`
+ <section class="box"><div class="grid">${campo('codigo','CÓDIGO FORNECEDOR')}${campo('cnpj','CNPJ FORNECEDOR')}${campo('descricaoFornecedor','DESCRIÇÃO FORNECEDOR')}</div></section>
+ <div id="selecionado">SELECIONE UM FORNECEDOR</div>
+ <section class="box" style="margin-top:14px"><span class="aba">Dados Básicos</span><button id="salvar">Salvar</button>
+  <div class="form">
+   <label for="ean">EAN</label><input id="ean" inputmode="numeric" placeholder="Ex.: 7891395028693">
+   <label for="descricaoProduto">Descrição do produto Fornecedor</label><input id="descricaoProduto" placeholder="Ex.: ARROZ">
+   <label for="codigoXml">Código Interno do XML Fornecedor - (SKU DO FORNECEDOR)</label><input id="codigoXml" placeholder="Ex.: 1002063PZ">
+   <label for="imagens">Imagens do produto</label><input id="imagens" type="file" accept="image/*" multiple>
+  </div><div class="msg" id="msg"></div></section>
+ <section class="box"><h2>Últimos cadastros</h2><div id="lista">Carregando...</div></section>`;
+ ['codigo','cnpj','descricaoFornecedor'].forEach(id=>{
+   $('#'+id).oninput=e=>{fornecedor=null;atualizarSelecionado();clearTimeout(timer);timer=setTimeout(()=>buscar(id,e.target.value),250)};
+   $('#'+id).onfocus=e=>{if(e.target.value.trim())buscar(id,e.target.value)};
+ });
+ document.querySelectorAll('[data-limpar]').forEach(b=>b.onclick=()=>{fornecedor=null;['codigo','cnpj','descricaoFornecedor'].forEach(id=>{$('#'+id).value='';$('#r-'+id).hidden=true});atualizarSelecionado();$('#'+b.dataset.limpar).focus()});
+ document.onclick=e=>{if(!e.target.closest('.campo'))document.querySelectorAll('.resultados').forEach(r=>r.hidden=true)};
+ $('#salvar').onclick=salvar;listar();
+}
+function atualizarSelecionado(){
+ $('#selecionado').textContent=fornecedor?`${fornecedor.codigo_fornecedor||''} - ${fmtDoc(fornecedor.cnpj_cpf)} - ${fornecedor.razao_social||fornecedor.nome_fantasia||''}`:'SELECIONE UM FORNECEDOR';
+}
+async function buscar(campoId,valor){
+ const termo=String(valor||'').trim(),box=$('#r-'+campoId);if(!termo){box.hidden=true;return}
+ let q=sb.from('fornecedores').select('id,codigo_fornecedor,cnpj_cpf,razao_social,nome_fantasia,ativo').eq('ativo',true).limit(30);
+ if(campoId==='codigo')q=q.ilike('codigo_fornecedor',termo+'%');
+ else if(campoId==='cnpj')q=q.ilike('cnpj_cpf',digitos(termo)+'%');
+ else {const t=termo.replace(/[%_,()\\]/g,' ').trim();q=q.or(`razao_social.ilike.%${t}%,nome_fantasia.ilike.%${t}%`)}
+ const {data,error}=await q.order('codigo_fornecedor');
+ if(error){box.innerHTML=`<button>${esc(error.message)}</button>`;box.hidden=false;return}
+ box.innerHTML=(data||[]).map(f=>`<button data-id="${f.id}"><b>${esc(f.codigo_fornecedor||'')} - ${esc(f.razao_social||f.nome_fantasia||'')}</b><small>${esc(fmtDoc(f.cnpj_cpf))}</small></button>`).join('')||'<button>Nenhum fornecedor encontrado</button>';
+ box.hidden=false;
+ box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{fornecedor=data.find(f=>f.id===b.dataset.id);
+   $('#codigo').value=fornecedor.codigo_fornecedor||'';$('#cnpj').value=fmtDoc(fornecedor.cnpj_cpf);$('#descricaoFornecedor').value=fornecedor.razao_social||fornecedor.nome_fantasia||'';
+   document.querySelectorAll('.resultados').forEach(r=>r.hidden=true);atualizarSelecionado();$('#ean').focus();});
+}
+async function salvar(){
+ const msg=$('#msg'),botao=$('#salvar');msg.className='msg';msg.textContent='';
+ const ean=digitos($('#ean').value),descricao=$('#descricaoProduto').value.trim().toUpperCase(),codigoXml=$('#codigoXml').value.trim();
+ if(!fornecedor)return erro('Selecione um fornecedor.');
+ if(ean&&ean.length<8)return erro('Confira o EAN informado.');
+ if(!descricao)return erro('Informe a descrição do produto do fornecedor.');
+ if(!codigoXml)return erro('Informe o Código Interno do XML Fornecedor.');
+ botao.disabled=true;botao.textContent='Salvando...';
+ try{
+  const {data:existente,error:e0}=await sb.from('novo_produto_cadastro_fornecedor').select('id').eq('fornecedor_id',fornecedor.id).eq('codigo_interno_xml_fornecedor',codigoXml).limit(1);
+  if(e0)throw e0;
+  if(existente?.length&&!confirm('Já existe cadastro deste fornecedor com este Código Interno do XML. Salvar outro mesmo assim?'))return;
+  const id=crypto.randomUUID(),imagens=[];
+  for(const [i,arquivo] of [...$('#imagens').files].entries()){
+    const ext=(arquivo.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+    const caminho=`novo-produto-cadastro-fornecedor/${id}/${i+1}.${ext}`;
+    const {error}=await sb.storage.from('produtos').upload(caminho,arquivo,{contentType:arquivo.type||undefined});
+    if(error)throw new Error('Imagem '+arquivo.name+': '+error.message);
+    const {data:pub}=sb.storage.from('produtos').getPublicUrl(caminho);
+    imagens.push({caminho,url:pub.publicUrl,nome:arquivo.name,ordem:i});
+  }
+  const {error}=await sb.from('novo_produto_cadastro_fornecedor').insert({id,fornecedor_id:fornecedor.id,codigo_fornecedor:fornecedor.codigo_fornecedor,cnpj_fornecedor:digitos(fornecedor.cnpj_cpf),descricao_fornecedor:fornecedor.razao_social||fornecedor.nome_fantasia,ean:ean||null,descricao_produto_fornecedor:descricao,codigo_interno_xml_fornecedor:codigoXml,imagens});
+  if(error)throw error;
+  msg.className='msg ok';msg.textContent='Produto do fornecedor salvo com sucesso.';
+  $('#ean').value='';$('#descricaoProduto').value='';$('#codigoXml').value='';$('#imagens').value='';listar();
+ }catch(e){
+  erro(/novo_produto_cadastro_fornecedor|schema cache|Could not find/.test(e.message)?'A tabela ainda não foi criada. Rode o SQL novo-produto-cadastro-fornecedor.sql no Supabase e tente novamente.':e.message);
+ }finally{botao.disabled=false;botao.textContent='Salvar'}
+ function erro(t){msg.className='msg erro';msg.textContent=t}
+}
+async function listar(){
+ const {data,error}=await sb.from('novo_produto_cadastro_fornecedor').select('*').order('criado_em',{ascending:false}).limit(20);
+ if(error){$('#lista').textContent=/schema cache|Could not find/.test(error.message)?'Aguardando criação da tabela pelo SQL.':error.message;return}
+ $('#lista').innerHTML=data.length?`<div style="overflow:auto"><table><tr><th>Fornecedor</th><th>EAN</th><th>Descrição do produto</th><th>Código XML</th><th>Imagens</th></tr>${data.map(p=>`<tr><td><b>${esc(p.codigo_fornecedor||'')}</b> ${esc(p.descricao_fornecedor||'')}</td><td>${esc(p.ean||'')}</td><td>${esc(p.descricao_produto_fornecedor)}</td><td>${esc(p.codigo_interno_xml_fornecedor)}</td><td>${(p.imagens||[]).map(i=>`<a href="${esc(i.url)}" target="_blank"><img class="mini" src="${esc(i.url)}" alt=""></a>`).join('')}</td></tr>`).join('')}</table></div>`:'Nenhum produto cadastrado.';
+}
+$('#sair').onclick=async e=>{e.preventDefault();await sb.auth.signOut();location.reload()};
+const {data:{session}}=await sb.auth.getSession();session?tela():login();
+</script></body></html>
